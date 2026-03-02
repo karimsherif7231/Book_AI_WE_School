@@ -1,0 +1,2016 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BookAI — AI Book Discovery & Summarization Platform</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --bg-secondary: #12121a;
+      --fg: #f5f5f7;
+      --fg-muted: #8b8b9e;
+      --accent: #d4a853;
+      --accent-glow: rgba(212, 168, 83, 0.3);
+      --card: rgba(255, 255, 255, 0.03);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --glass: rgba(18, 18, 26, 0.85);
+    }
+
+    [data-theme="light"] {
+      --bg: #faf9f7;
+      --bg-secondary: #f0efe9;
+      --fg: #1a1a1f;
+      --fg-muted: #6b6b7a;
+      --accent: #c4943f;
+      --accent-glow: rgba(196, 148, 63, 0.25);
+      --card: rgba(0, 0, 0, 0.02);
+      --card-border: rgba(0, 0, 0, 0.08);
+      --glass: rgba(250, 249, 247, 0.9);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background 0.4s ease, color 0.4s ease;
+    }
+
+    h1, h2, h3, h4, h5, h6 {
+      font-family: 'Space Grotesk', sans-serif;
+    }
+
+    /* Background Effects */
+    .bg-pattern {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background: 
+        radial-gradient(ellipse 80% 50% at 50% -20%, var(--accent-glow), transparent),
+        radial-gradient(ellipse 60% 40% at 100% 100%, rgba(99, 102, 241, 0.1), transparent),
+        var(--bg);
+    }
+
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background-image: 
+        linear-gradient(var(--card-border) 1px, transparent 1px),
+        linear-gradient(90deg, var(--card-border) 1px, transparent 1px);
+      background-size: 60px 60px;
+      mask-image: radial-gradient(ellipse 80% 60% at 50% 30%, black, transparent);
+      opacity: 0.4;
+    }
+
+    .floating-orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.5;
+      z-index: -1;
+      animation: float 20s ease-in-out infinite;
+    }
+
+    .orb-1 {
+      width: 400px;
+      height: 400px;
+      background: var(--accent);
+      top: -100px;
+      right: -100px;
+      opacity: 0.15;
+    }
+
+    .orb-2 {
+      width: 300px;
+      height: 300px;
+      background: #6366f1;
+      bottom: 10%;
+      left: -50px;
+      opacity: 0.1;
+      animation-delay: -10s;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      33% { transform: translate(30px, -30px) scale(1.05); }
+      66% { transform: translate(-20px, 20px) scale(0.95); }
+    }
+
+    /* Navigation */
+    .nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      padding: 1rem 2rem;
+      backdrop-filter: blur(20px);
+      background: var(--glass);
+      border-bottom: 1px solid var(--card-border);
+      transition: all 0.3s ease;
+    }
+
+    .nav-logo {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 1.5rem;
+      color: var(--fg);
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .nav-logo span {
+      color: var(--accent);
+    }
+
+    .nav-link {
+      color: var(--fg-muted);
+      text-decoration: none;
+      font-weight: 500;
+      font-size: 0.95rem;
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+
+    .nav-link:hover, .nav-link.active {
+      color: var(--fg);
+      background: var(--card);
+    }
+
+    /* Buttons */
+    .btn-primary {
+      background: var(--accent);
+      color: #0a0a0f;
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 600;
+      padding: 0.75rem 1.5rem;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px var(--accent-glow);
+    }
+
+    .btn-secondary {
+      background: var(--card);
+      color: var(--fg);
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 500;
+      padding: 0.75rem 1.5rem;
+      border-radius: 10px;
+      border: 1px solid var(--card-border);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: var(--accent);
+    }
+
+    /* Search */
+    .search-container {
+      position: relative;
+      max-width: 700px;
+      margin: 0 auto;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 1.25rem 1.5rem 1.25rem 3.5rem;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      color: var(--fg);
+      font-size: 1.1rem;
+      font-family: 'DM Sans', sans-serif;
+      transition: all 0.3s ease;
+    }
+
+    .search-input::placeholder {
+      color: var(--fg-muted);
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px var(--accent-glow);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 1.25rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--fg-muted);
+    }
+
+    .search-suggestions {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      margin-top: 0.5rem;
+      background: var(--glass);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      overflow: hidden;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-10px);
+      transition: all 0.2s ease;
+      z-index: 50;
+    }
+
+    .search-suggestions.active {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+
+    .suggestion-item {
+      padding: 1rem 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .suggestion-item:hover {
+      background: var(--card);
+    }
+
+    /* Book Card */
+    .book-card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      position: relative;
+    }
+
+    .book-card:hover {
+      transform: translateY(-8px);
+      border-color: var(--accent);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    }
+
+    .book-cover {
+      aspect-ratio: 2/3;
+      background: linear-gradient(135deg, var(--bg-secondary), var(--card));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .book-cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .book-badge {
+      position: absolute;
+      top: 0.75rem;
+      right: 0.75rem;
+      background: var(--accent);
+      color: #0a0a0f;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 0.25rem 0.6rem;
+      border-radius: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .book-info {
+      padding: 1.25rem;
+    }
+
+    .book-category {
+      color: var(--accent);
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 0.5rem;
+    }
+
+    .book-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 600;
+      font-size: 1.1rem;
+      margin-bottom: 0.35rem;
+      line-height: 1.3;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .book-author {
+      color: var(--fg-muted);
+      font-size: 0.9rem;
+    }
+
+    .book-actions {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 1rem;
+    }
+
+    .btn-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      color: var(--fg-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+    }
+
+    .btn-icon:hover {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .btn-icon.active {
+      background: var(--accent);
+      color: #0a0a0f;
+      border-color: var(--accent);
+    }
+
+    /* Category Pills */
+    .category-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1.25rem;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 100px;
+      color: var(--fg);
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .category-pill:hover, .category-pill.active {
+      background: var(--accent);
+      color: #0a0a0f;
+      border-color: var(--accent);
+    }
+
+    /* Page Transitions */
+    .page {
+      display: none;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+
+    .page.active {
+      display: block;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Hero Section */
+    .hero {
+      min-height: 80vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 8rem 2rem 4rem;
+    }
+
+    .hero-title {
+      font-size: clamp(2.5rem, 8vw, 5rem);
+      font-weight: 700;
+      line-height: 1.1;
+      margin-bottom: 1.5rem;
+      letter-spacing: -0.02em;
+    }
+
+    .hero-title .highlight {
+      color: var(--accent);
+      position: relative;
+    }
+
+    .hero-subtitle {
+      font-size: 1.25rem;
+      color: var(--fg-muted);
+      max-width: 600px;
+      margin-bottom: 3rem;
+      line-height: 1.7;
+    }
+
+    /* Section */
+    .section {
+      padding: 5rem 2rem;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 2rem;
+    }
+
+    .section-title {
+      font-size: 1.75rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .section-title::before {
+      content: '';
+      width: 4px;
+      height: 28px;
+      background: var(--accent);
+      border-radius: 2px;
+    }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(10px);
+      z-index: 200;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.3s ease;
+      overflow-y: auto;
+      padding: 2rem;
+    }
+
+    .modal-overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .modal-content {
+      background: var(--bg-secondary);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      max-width: 900px;
+      margin: 0 auto;
+      transform: scale(0.95) translateY(20px);
+      transition: all 0.3s ease;
+    }
+
+    .modal-overlay.active .modal-content {
+      transform: scale(1) translateY(0);
+    }
+
+    /* Summary Section */
+    .summary-card {
+      background: linear-gradient(135deg, rgba(212, 168, 83, 0.1), rgba(99, 102, 241, 0.05));
+      border: 1px solid var(--accent);
+      border-radius: 16px;
+      padding: 2rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .summary-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: linear-gradient(90deg, var(--accent), #6366f1);
+    }
+
+    .loading-skeleton {
+      background: linear-gradient(90deg, var(--card) 25%, rgba(255,255,255,0.1) 50%, var(--card) 75%);
+      background-size: 200% 100%;
+      animation: skeleton 1.5s infinite;
+      border-radius: 8px;
+    }
+
+    @keyframes skeleton {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* Scroll Reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Theme Toggle */
+    .theme-toggle {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--fg);
+      transition: all 0.2s ease;
+    }
+
+    .theme-toggle:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Filter Bar */
+    .filter-bar {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 2rem;
+    }
+
+    .filter-btn {
+      padding: 0.6rem 1rem;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      color: var(--fg-muted);
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .filter-btn:hover, .filter-btn.active {
+      background: var(--accent);
+      color: #0a0a0f;
+      border-color: var(--accent);
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 4rem 2rem;
+    }
+
+    .empty-state-icon {
+      font-size: 4rem;
+      margin-bottom: 1.5rem;
+      opacity: 0.3;
+    }
+
+    /* Stats */
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 1.5rem;
+      text-align: center;
+      transition: all 0.3s ease;
+    }
+
+    .stat-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-4px);
+    }
+
+    .stat-number {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 2.5rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .stat-label {
+      color: var(--fg-muted);
+      font-size: 0.9rem;
+      margin-top: 0.5rem;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      background: var(--glass);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 1rem 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      z-index: 300;
+      transform: translateX(150%);
+      transition: transform 0.3s ease;
+    }
+
+    .toast.active {
+      transform: translateX(0);
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .nav {
+        padding: 1rem;
+      }
+
+      .hero {
+        padding: 6rem 1rem 3rem;
+      }
+
+      .section {
+        padding: 3rem 1rem;
+      }
+
+      .book-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem;
+      }
+
+      .modal-content {
+        border-radius: 16px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .book-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Reduced Motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    /* Focus States */
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--bg);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--card-border);
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--fg-muted);
+    }
+  </style>
+</head>
+<body>
+  <!-- Background Effects -->
+  <div class="bg-pattern"></div>
+  <div class="bg-grid"></div>
+  <div class="floating-orb orb-1"></div>
+  <div class="floating-orb orb-2"></div>
+
+  <!-- Navigation -->
+  <nav class="nav">
+    <div class="max-w-7xl mx-auto flex items-center justify-between">
+      <a href="#" class="nav-logo" onclick="navigateTo('home')">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+        </svg>
+        Book<span>AI</span>
+      </a>
+      
+      <div class="hidden md:flex items-center gap-2">
+        <button class="nav-link active" data-page="home" onclick="navigateTo('home')">Home</button>
+        <button class="nav-link" data-page="search" onclick="navigateTo('search')">Discover</button>
+        <button class="nav-link" data-page="favorites" onclick="navigateTo('favorites')">My Library</button>
+        <button class="nav-link" data-page="about" onclick="navigateTo('about')">About</button>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <button class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle theme">
+          <svg class="sun-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+        </button>
+        <button class="btn-primary hidden md:flex" onclick="navigateTo('search')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          Search Books
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Home Page -->
+  <main id="page-home" class="page active">
+    <!-- Hero Section -->
+    <section class="hero">
+      <h1 class="hero-title reveal">
+        Discover Your Next<br>
+        <span class="highlight">Great Read</span>
+      </h1>
+      <p class="hero-subtitle reveal">
+        AI-powered book discovery that understands what you want to read. 
+        Search by title, genre, topic, or describe your perfect book.
+      </p>
+      
+      <div class="search-container reveal" style="width: 100%; max-width: 700px;">
+        <svg class="search-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input 
+          type="text" 
+          class="search-input" 
+          id="hero-search"
+          placeholder="Search by title, author, genre, or describe a book..."
+          autocomplete="off"
+        >
+        <div class="search-suggestions" id="hero-suggestions"></div>
+      </div>
+
+      <div class="flex flex-wrap justify-center gap-3 mt-8 reveal">
+        <button class="category-pill" onclick="searchByGenre('Fiction')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+          </svg>
+          Fiction
+        </button>
+        <button class="category-pill" onclick="searchByGenre('Science')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="2" y1="12" x2="22" y2="12"></line>
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+          </svg>
+          Science
+        </button>
+        <button class="category-pill" onclick="searchByGenre('Philosophy')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"></path>
+          </svg>
+          Philosophy
+        </button>
+        <button class="category-pill" onclick="searchByGenre('History')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          History
+        </button>
+      </div>
+    </section>
+
+    <!-- Stats Section -->
+    <section class="section">
+      <div class="max-w-5xl mx-auto">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div class="stat-card reveal">
+            <div class="stat-number">50K+</div>
+            <div class="stat-label">Books in Database</div>
+          </div>
+          <div class="stat-card reveal">
+            <div class="stat-number">AI</div>
+            <div class="stat-label">Powered Search</div>
+          </div>
+          <div class="stat-card reveal">
+            <div class="stat-number">100+</div>
+            <div class="stat-label">Categories</div>
+          </div>
+          <div class="stat-card reveal">
+            <div class="stat-number">Free</div>
+            <div class="stat-label">To Use</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Featured Books -->
+    <section class="section">
+      <div class="max-w-7xl mx-auto">
+        <div class="section-header reveal">
+          <h2 class="section-title">Featured Books</h2>
+          <button class="btn-secondary" onclick="navigateTo('search')">View All</button>
+        </div>
+        <div class="book-grid grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-6" id="featured-books"></div>
+      </div>
+    </section>
+
+    <!-- Categories -->
+    <section class="section">
+      <div class="max-w-7xl mx-auto">
+        <div class="section-header reveal">
+          <h2 class="section-title">Browse by Category</h2>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4" id="categories-grid"></div>
+      </div>
+    </section>
+
+    <!-- Trending Books -->
+    <section class="section">
+      <div class="max-w-7xl mx-auto">
+        <div class="section-header reveal">
+          <h2 class="section-title">Trending This Week</h2>
+        </div>
+        <div class="book-grid grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-6" id="trending-books"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Search Page -->
+  <main id="page-search" class="page">
+    <section class="section pt-32">
+      <div class="max-w-7xl mx-auto">
+        <div class="search-container mb-8" style="max-width: 100%;">
+          <svg class="search-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input 
+            type="text" 
+            class="search-input" 
+            id="main-search"
+            placeholder="Search by title, author, genre, or describe what you want to read..."
+            autocomplete="off"
+          >
+          <div class="search-suggestions" id="main-suggestions"></div>
+        </div>
+
+        <div class="filter-bar" id="filter-bar">
+          <button class="filter-btn active" data-filter="all">All</button>
+          <button class="filter-btn" data-filter="Fiction">Fiction</button>
+          <button class="filter-btn" data-filter="Science">Science</button>
+          <button class="filter-btn" data-filter="Philosophy">Philosophy</button>
+          <button class="filter-btn" data-filter="History">History</button>
+          <button class="filter-btn" data-filter="Biography">Biography</button>
+          <button class="filter-btn" data-filter="Technology">Technology</button>
+        </div>
+
+        <div class="mb-4">
+          <p class="text-[var(--fg-muted)]" id="results-count"></p>
+        </div>
+
+        <div class="book-grid grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-6" id="search-results"></div>
+        
+        <div class="empty-state hidden" id="empty-search">
+          <div class="empty-state-icon">
+            <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </div>
+          <h3 class="text-xl font-semibold mb-2">No books found</h3>
+          <p class="text-[var(--fg-muted)]">Try a different search term or browse categories</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Favorites Page -->
+  <main id="page-favorites" class="page">
+    <section class="section pt-32">
+      <div class="max-w-7xl mx-auto">
+        <div class="section-header">
+          <h2 class="section-title">My Library</h2>
+        </div>
+
+        <div class="mb-8">
+          <div class="filter-bar">
+            <button class="filter-btn active" data-library-filter="all">All Saved</button>
+            <button class="filter-btn" data-library-filter="favorites">Favorites</button>
+            <button class="filter-btn" data-library-filter="readLater">Read Later</button>
+          </div>
+        </div>
+
+        <div class="book-grid grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-6" id="library-books"></div>
+        
+        <div class="empty-state" id="empty-library">
+          <div class="empty-state-icon">
+            <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+            </svg>
+          </div>
+          <h3 class="text-xl font-semibold mb-2">Your library is empty</h3>
+          <p class="text-[var(--fg-muted)] mb-4">Start saving books to build your collection</p>
+          <button class="btn-primary" onclick="navigateTo('search')">Discover Books</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- About Page -->
+  <main id="page-about" class="page">
+    <section class="section pt-32">
+      <div class="max-w-4xl mx-auto">
+        <div class="text-center mb-16 reveal">
+          <h1 class="hero-title text-4xl md:text-5xl mb-6">About BookAI</h1>
+          <p class="text-xl text-[var(--fg-muted)] max-w-2xl mx-auto">
+            Revolutionizing how readers discover and understand books through the power of artificial intelligence.
+          </p>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-8 mb-16">
+          <div class="summary-card reveal">
+            <h3 class="text-xl font-semibold mb-4 flex items-center gap-3">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              Smart Discovery
+            </h3>
+            <p class="text-[var(--fg-muted)] leading-relaxed">
+              Our AI understands natural language queries. Describe the kind of story you want, 
+              mention themes you enjoy, or simply type a mood — BookAI finds the perfect match 
+              from our extensive database.
+            </p>
+          </div>
+
+          <div class="summary-card reveal">
+            <h3 class="text-xl font-semibold mb-4 flex items-center gap-3">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="16" y1="13" x2="8" y2="13"></line>
+                <line x1="16" y1="17" x2="8" y2="17"></line>
+                <polyline points="10 9 9 9 8 9"></polyline>
+              </svg>
+              AI Summaries
+            </h3>
+            <p class="text-[var(--fg-muted)] leading-relaxed">
+              Get comprehensive summaries of any book in our database. Our AI extracts key themes, 
+              main ideas, and important takeaways, helping you decide if a book is right for you 
+              or refresh your memory on books you've read.
+            </p>
+          </div>
+
+          <div class="summary-card reveal">
+            <h3 class="text-xl font-semibold mb-4 flex items-center gap-3">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2">
+                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+              </svg>
+              Personal Library
+            </h3>
+            <p class="text-[var(--fg-muted)] leading-relaxed">
+              Build your personal collection by saving favorites and creating a reading list. 
+              Your library syncs across sessions, making it easy to track books you want to 
+              read or loved reading.
+            </p>
+          </div>
+
+          <div class="summary-card reveal">
+            <h3 class="text-xl font-semibold mb-4 flex items-center gap-3">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+              </svg>
+              Recommendations
+            </h3>
+            <p class="text-[var(--fg-muted)] leading-relaxed">
+              Discover similar books and authors based on your interests. Our recommendation 
+              engine learns from your preferences to suggest your next favorite read.
+            </p>
+          </div>
+        </div>
+
+        <div class="text-center reveal">
+          <h3 class="text-2xl font-semibold mb-4">Graduation Project</h3>
+          <p class="text-[var(--fg-muted)] max-w-2xl mx-auto mb-8">
+            BookAI was created as a demonstration of how artificial intelligence can enhance 
+            the reading experience. This project showcases the integration of modern web technologies 
+            with AI-powered features to create a useful tool for book lovers.
+          </p>
+          <div class="flex justify-center gap-4 flex-wrap">
+            <div class="stat-card" style="min-width: 150px;">
+              <div class="stat-number">100%</div>
+              <div class="stat-label">Frontend Powered</div>
+            </div>
+            <div class="stat-card" style="min-width: 150px;">
+              <div class="stat-number">AI</div>
+              <div class="stat-label">Summaries</div>
+            </div>
+            <div class="stat-card" style="min-width: 150px;">
+              <div class="stat-number">2024</div>
+              <div class="stat-label">Project Year</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Book Detail Modal -->
+  <div class="modal-overlay" id="book-modal">
+    <div class="modal-content">
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2">
+      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+      <polyline points="22 4 12 14.01 9 11.01"></polyline>
+    </svg>
+    <span id="toast-message">Book added to favorites</span>
+  </div>
+
+  <script>
+    // ========== BOOK DATABASE ==========
+    const booksDatabase = [
+      {
+        id: 1,
+        title: "1984",
+        author: "George Orwell",
+        category: "Fiction",
+        tags: ["dystopian", "classic", "politics", "totalitarianism", "surveillance"],
+        description: "A dystopian social science fiction novel and cautionary tale set in Airstrip One, a province of the superstate Oceania in a world of perpetual war, omnipresent government surveillance, and public manipulation.",
+        cover: "https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=300&h=450&fit=crop",
+        year: 1949,
+        rating: 4.8,
+        trending: true,
+        featured: true
+      },
+      {
+        id: 2,
+        title: "Sapiens: A Brief History of Humankind",
+        author: "Yuval Noah Harari",
+        category: "History",
+        tags: ["anthropology", "evolution", "civilization", "culture", "society"],
+        description: "A groundbreaking narrative of humanity's creation and evolution that explores how biology and history have defined us and enhanced our understanding of what it means to be human.",
+        cover: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&h=450&fit=crop",
+        year: 2011,
+        rating: 4.7,
+        trending: true,
+        featured: true
+      },
+      {
+        id: 3,
+        title: "Thinking, Fast and Slow",
+        author: "Daniel Kahneman",
+        category: "Science",
+        tags: ["psychology", "behavioral economics", "decision making", "cognitive bias", "mind"],
+        description: "An exploration of the two systems that drive the way we think—System 1 is fast, intuitive, and emotional; System 2 is slower, more deliberative, and more logical.",
+        cover: "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?w=300&h=450&fit=crop",
+        year: 2011,
+        rating: 4.6,
+        trending: true,
+        featured: false
+      },
+      {
+        id: 4,
+        title: "Meditations",
+        author: "Marcus Aurelius",
+        category: "Philosophy",
+        tags: ["stoicism", "ethics", "self-improvement", "ancient wisdom", "virtue"],
+        description: "Personal writings of the Roman Emperor Marcus Aurelius, recording his private notes to himself and ideas on Stoic philosophy. A timeless guide to the pursuit of wisdom and virtue.",
+        cover: "https://images.unsplash.com/photo-1516979187457-637abb4f9353?w=300&h=450&fit=crop",
+        year: 180,
+        rating: 4.7,
+        trending: false,
+        featured: true
+      },
+      {
+        id: 5,
+        title: "The Selfish Gene",
+        author: "Richard Dawkins",
+        category: "Science",
+        tags: ["evolution", "biology", "genetics", "nature", "survival"],
+        description: "A revolutionary look at evolution that argues the gene is the true unit of natural selection, changing how we understand the living world and our place in it.",
+        cover: "https://images.unsplash.com/photo-1530026405186-ed1f139313f8?w=300&h=450&fit=crop",
+        year: 1976,
+        rating: 4.5,
+        trending: false,
+        featured: true
+      },
+      {
+        id: 6,
+        title: "Dune",
+        author: "Frank Herbert",
+        category: "Fiction",
+        tags: ["science fiction", "epic", "politics", "ecology", "desert"],
+        description: "Set in the distant future amidst a feudal interstellar society, Dune tells the story of young Paul Atreides as he and his family accept control of the desert planet Arrakis.",
+        cover: "https://images.unsplash.com/photo-1547036967-23d11aacaee0?w=300&h=450&fit=crop",
+        year: 1965,
+        rating: 4.8,
+        trending: true,
+        featured: true
+      },
+      {
+        id: 7,
+        title: "The Innovators",
+        author: "Walter Isaacson",
+        category: "Technology",
+        tags: ["computer science", "history", "innovation", "pioneers", "digital age"],
+        description: "The story of the people who created the computer and the Internet. A revealing exploration of the digital revolution and the history of the digital age.",
+        cover: "https://images.unsplash.com/photo-1518770660439-4636190af475?w=300&h=450&fit=crop",
+        year: 2014,
+        rating: 4.4,
+        trending: false,
+        featured: false
+      },
+      {
+        id: 8,
+        title: "Man's Search for Meaning",
+        author: "Viktor E. Frankl",
+        category: "Biography",
+        tags: ["psychology", "holocaust", "meaning", "survival", "logotherapy"],
+        description: "A memoir by psychiatrist Viktor Frankl, describing his experiences in Nazi concentration camps and his psychotherapeutic method called logotherapy.",
+        cover: "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=300&h=450&fit=crop",
+        year: 1946,
+        rating: 4.8,
+        trending: true,
+        featured: true
+      },
+      {
+        id: 9,
+        title: "The Gene: An Intimate History",
+        author: "Siddhartha Mukherjee",
+        category: "Science",
+        tags: ["genetics", "medicine", "history", "heredity", "DNA"],
+        description: "A fascinating biography of the gene—from its discovery to the present day—exploring the mysteries of heredity and the profound implications of genetic research.",
+        cover: "https://images.unsplash.com/photo-1576086213369-97a306d36557?w=300&h=450&fit=crop",
+        year: 2016,
+        rating: 4.6,
+        trending: false,
+        featured: false
+      },
+      {
+        id: 10,
+        title: "The Republic",
+        author: "Plato",
+        category: "Philosophy",
+        tags: ["political philosophy", "justice", "socrates", "ancient greece", "ideals"],
+        description: "A Socratic dialogue exploring justice, the just man, and the ideal state. One of the most influential works of philosophy and political theory ever written.",
+        cover: "https://images.unsplash.com/photo-1461360370896-922624d12a74?w=300&h=450&fit=crop",
+        year: -375,
+        rating: 4.5,
+        trending: false,
+        featured: true
+      },
+      {
+        id: 11,
+        title: "A Brief History of Time",
+        author: "Stephen Hawking",
+        category: "Science",
+        tags: ["physics", "cosmology", "universe", "black holes", "time"],
+        description: "An exploration of cosmology for the general reader, covering the Big Bang, black holes, light cones, and the nature of time itself.",
+        cover: "https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?w=300&h=450&fit=crop",
+        year: 1988,
+        rating: 4.6,
+        trending: true,
+        featured: false
+      },
+      {
+        id: 12,
+        title: "The Great Gatsby",
+        author: "F. Scott Fitzgerald",
+        category: "Fiction",
+        tags: ["american dream", "jazz age", "wealth", "love", "tragedy"],
+        description: "A story of the mysteriously wealthy Jay Gatsby and his love for Daisy Buchanan, set against the decadence and excess of the Jazz Age on Long Island.",
+        cover: "https://images.unsplash.com/photo-1512820790803-83ca734da794?w=300&h=450&fit=crop",
+        year: 1925,
+        rating: 4.5,
+        trending: false,
+        featured: true
+      },
+      {
+        id: 13,
+        title: "Steve Jobs",
+        author: "Walter Isaacson",
+        category: "Biography",
+        tags: ["apple", "entrepreneur", "technology", "innovation", "leadership"],
+        description: "The exclusive biography of Steve Jobs, based on more than forty interviews conducted over two years with Jobs himself, as well as interviews with family members, friends, and colleagues.",
+        cover: "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=300&h=450&fit=crop",
+        year: 2011,
+        rating: 4.5,
+        trending: false,
+        featured: false
+      },
+      {
+        id: 14,
+        title: "Guns, Germs, and Steel",
+        author: "Jared Diamond",
+        category: "History",
+        tags: ["civilization", "anthropology", "geography", "sociology", "development"],
+        description: "A short history of everybody for the last 13,000 years, exploring why certain civilizations became dominant and how geography and environment shaped human history.",
+        cover: "https://images.unsplash.com/photo-1461360228754-6e81c478b882?w=300&h=450&fit=crop",
+        year: 1997,
+        rating: 4.4,
+        trending: false,
+        featured: false
+      },
+      {
+        id: 15,
+        title: "The Art of War",
+        author: "Sun Tzu",
+        category: "Philosophy",
+        tags: ["strategy", "military", "tactics", "ancient wisdom", "leadership"],
+        description: "An ancient Chinese military treatise dating from the 5th century BC. The work is attributed to the ancient Chinese military strategist Sun Tzu.",
+        cover: "https://images.unsplash.com/photo-1589998059171-988d887df646?w=300&h=450&fit=crop",
+        year: -500,
+        rating: 4.6,
+        trending: false,
+        featured: false
+      },
+      {
+        id: 16,
+        title: "Cosmos",
+        author: "Carl Sagan",
+        category: "Science",
+        tags: ["astronomy", "cosmology", "universe", "space", "science communication"],
+        description: "A personal voyage through space and time by the beloved astronomer, exploring the origins of life, the nature of the cosmos, and humanity's place in it.",
+        cover: "https://images.unsplash.com/photo-1419242902214-272b3f66ee7a?w=300&h=450&fit=crop",
+        year: 1980,
+        rating: 4.8,
+        trending: true,
+        featured: false
+      },
+      {
+        id: 17,
+        title: "Brave New World",
+        author: "Aldous Huxley",
+        category: "Fiction",
+        tags: ["dystopian", "science fiction", "society", "technology", "freedom"],
+        description: "A dystopian novel set in a futuristic World State where citizens are genetically engineered and conditioned for their roles in a seemingly perfect society.",
+        cover: "https://images.unsplash.com/photo-1532012197267-da84d127e765?w=300&h=450&fit=crop",
+        year: 1932,
+        rating: 4.5,
+        trending: false,
+        featured: false
+      },
+      {
+        id: 18,
+        title: "The Emperor of All Maladies",
+        author: "Siddhartha Mukherjee",
+        category: "Science",
+        tags: ["medicine", "cancer", "history", "biology", "health"],
+        description: "A magnificent biography of cancer—from its first documented appearances thousands of years ago to the modern battle for a cure.",
+        cover: "https://images.unsplash.com/photo-1579684385127-1ef15d508118?w=300&h=450&fit=crop",
+        year: 2010,
+        rating: 4.7,
+        trending: false,
+        featured: false
+      },
+      {
+        id: 19,
+        title: "SPQR: A History of Ancient Rome",
+        author: "Mary Beard",
+        category: "History",
+        tags: ["rome", "ancient history", "empire", "civilization", "politics"],
+        description: "A new history of ancient Rome, exploring the empire's first thousand years, from its founding to the third century CE.",
+        cover: "https://images.unsplash.com/photo-1552832230-c0197dd311b5?w=300&h=450&fit=crop",
+        year: 2015,
+        rating: 4.5,
+        trending: false,
+        featured: false
+      },
+      {
+        id: 20,
+        title: "Beyond Good and Evil",
+        author: "Friedrich Nietzsche",
+        category: "Philosophy",
+        tags: ["ethics", "morality", "truth", "nihilism", "critique"],
+        description: "A critique of past philosophers and a proposal for a new approach to philosophy that moves beyond traditional notions of good and evil.",
+        cover: "https://images.unsplash.com/photo-1476275466078-4007374efbbe?w=300&h=450&fit=crop",
+        year: 1886,
+        rating: 4.4,
+        trending: false,
+        featured: false
+      }
+    ];
+
+    // ========== STATE ==========
+    let currentPage = 'home';
+    let currentFilter = 'all';
+    let library = JSON.parse(localStorage.getItem('bookai_library')) || { favorites: [], readLater: [] };
+    let currentBook = null;
+
+    // ========== DOM ELEMENTS ==========
+    const pages = {
+      home: document.getElementById('page-home'),
+      search: document.getElementById('page-search'),
+      favorites: document.getElementById('page-favorites'),
+      about: document.getElementById('page-about')
+    };
+
+    const heroSearch = document.getElementById('hero-search');
+    const mainSearch = document.getElementById('main-search');
+    const heroSuggestions = document.getElementById('hero-suggestions');
+    const mainSuggestions = document.getElementById('main-suggestions');
+    const bookModal = document.getElementById('book-modal');
+    const modalBody = document.getElementById('modal-body');
+    const toast = document.getElementById('toast');
+    const toastMessage = document.getElementById('toast-message');
+
+    // ========== INITIALIZATION ==========
+    document.addEventListener('DOMContentLoaded', () => {
+      initTheme();
+      renderFeaturedBooks();
+      renderTrendingBooks();
+      renderCategories();
+      renderSearchResults();
+      updateLibraryView();
+      setupEventListeners();
+      setupScrollReveal();
+    });
+
+    // ========== THEME ==========
+    function initTheme() {
+      const savedTheme = localStorage.getItem('bookai_theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', savedTheme);
+      updateThemeIcon(savedTheme);
+    }
+
+    function toggleTheme() {
+      const currentTheme = document.documentElement.getAttribute('data-theme');
+      const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', newTheme);
+      localStorage.setItem('bookai_theme', newTheme);
+      updateThemeIcon(newTheme);
+    }
+
+    function updateThemeIcon(theme) {
+      const toggle = document.querySelector('.theme-toggle');
+      toggle.innerHTML = theme === 'dark' 
+        ? `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>`
+        : `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>`;
+    }
+
+    // ========== NAVIGATION ==========
+    function navigateTo(page) {
+      Object.keys(pages).forEach(p => {
+        pages[p].classList.remove('active');
+        document.querySelector(`[data-page="${p}"]`)?.classList.remove('active');
+      });
+      
+      pages[page].classList.add('active');
+      document.querySelector(`[data-page="${page}"]`)?.classList.add('active');
+      currentPage = page;
+      
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      
+      if (page === 'search') {
+        setTimeout(() => mainSearch.focus(), 100);
+      }
+      
+      if (page === 'favorites') {
+        updateLibraryView();
+      }
+      
+      setupScrollReveal();
+    }
+
+    // ========== SEARCH & FILTER LISTENERS ==========
+    function setupEventListeners() {
+      // Hero search
+      heroSearch.addEventListener('input', (e) => handleSearchInput(e, heroSuggestions));
+      heroSearch.addEventListener('focus', (e) => handleSearchInput(e, heroSuggestions));
+      heroSearch.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+          navigateTo('search');
+          mainSearch.value = heroSearch.value;
+          currentFilter = 'all';
+          updateFilterButtons();
+          renderSearchResults();
+          heroSuggestions.classList.remove('active');
+        }
+      });
+
+      // Main search
+      mainSearch.addEventListener('input', (e) => handleSearchInput(e, mainSuggestions));
+      mainSearch.addEventListener('focus', (e) => handleSearchInput(e, mainSuggestions));
+      mainSearch.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+          currentFilter = 'all';
+          updateFilterButtons();
+          renderSearchResults();
+          mainSuggestions.classList.remove('active');
+        }
+      });
+
+      // Close suggestions on click outside
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('.search-container')) {
+          heroSuggestions.classList.remove('active');
+          mainSuggestions.classList.remove('active');
+        }
+      });
+
+      // Filter buttons - FIXED LOGIC
+      document.querySelectorAll('#filter-bar .filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#filter-bar .filter-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          
+          currentFilter = btn.dataset.filter;
+          mainSearch.value = '';
+          
+          renderSearchResults();
+        });
+      });
+
+      // Modal close
+      bookModal.addEventListener('click', (e) => {
+        if (e.target === bookModal) {
+          closeModal();
+        }
+      });
+
+      // Keyboard navigation
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && bookModal.classList.contains('active')) {
+          closeModal();
+        }
+      });
+    }
+
+    // Helper to update filter button visuals
+    function updateFilterButtons() {
+      document.querySelectorAll('#filter-bar .filter-btn').forEach(btn => {
+        if (btn.dataset.filter === currentFilter) {
+          btn.classList.add('active');
+        } else {
+          btn.classList.remove('active');
+        }
+      });
+    }
+
+    function handleSearchInput(e, suggestionsEl) {
+      const query = e.target.value.toLowerCase().trim();
+      
+      if (query.length < 2) {
+        suggestionsEl.classList.remove('active');
+        return;
+      }
+
+      const results = searchBooks(query).slice(0, 5);
+      
+      if (results.length === 0) {
+        suggestionsEl.innerHTML = `
+          <div class="suggestion-item">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--fg-muted)" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <div>
+              <div class="text-sm font-medium">No exact matches</div>
+              <div class="text-xs text-[var(--fg-muted)]">Try searching by genre or topic</div>
+            </div>
+          </div>
+        `;
+      } else {
+        suggestionsEl.innerHTML = results.map(book => `
+          <div class="suggestion-item" onclick="selectBook(${book.id})">
+            <div class="w-10 h-14 rounded bg-[var(--card)] overflow-hidden flex-shrink-0">
+              <img src="${book.cover}" alt="${book.title}" class="w-full h-full object-cover">
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="font-medium truncate">${book.title}</div>
+              <div class="text-sm text-[var(--fg-muted)]">${book.author}</div>
+            </div>
+            <span class="text-xs px-2 py-1 rounded bg-[var(--accent)] text-[#0a0a0f] font-medium">${book.category}</span>
+          </div>
+        `).join('');
+      }
+      
+      suggestionsEl.classList.add('active');
+    }
+
+    function searchBooks(query) {
+      return booksDatabase.filter(book => {
+        const searchText = `${book.title} ${book.author} ${book.category} ${book.tags.join(' ')} ${book.description}`.toLowerCase();
+        return searchText.includes(query);
+      });
+    }
+
+    function renderSearchResults() {
+      const query = mainSearch.value.toLowerCase().trim();
+      let results = [];
+
+      if (query) {
+        results = searchBooks(query);
+      } else {
+        results = [...booksDatabase];
+      }
+
+      if (currentFilter !== 'all') {
+        results = results.filter(book => book.category === currentFilter);
+      }
+
+      const resultsEl = document.getElementById('search-results');
+      const emptyEl = document.getElementById('empty-search');
+      const countEl = document.getElementById('results-count');
+
+      countEl.textContent = `Found ${results.length} book${results.length !== 1 ? 's' : ''}`;
+
+      if (results.length === 0) {
+        resultsEl.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+      } else {
+        emptyEl.classList.add('hidden');
+        resultsEl.innerHTML = results.map(book => createBookCard(book)).join('');
+      }
+    }
+
+    function searchByGenre(genre) {
+      navigateTo('search');
+      mainSearch.value = '';
+      currentFilter = genre;
+      updateFilterButtons();
+      renderSearchResults();
+    }
+
+    function selectBook(id) {
+      heroSuggestions.classList.remove('active');
+      mainSuggestions.classList.remove('active');
+      openBookModal(id);
+    }
+
+    // ========== BOOK CARDS ==========
+    function createBookCard(book, showBadge = false) {
+      const isFavorite = library.favorites.includes(book.id);
+      const isReadLater = library.readLater.includes(book.id);
+      
+      return `
+        <div class="book-card reveal" onclick="openBookModal(${book.id})">
+          <div class="book-cover">
+            <img src="${book.cover}" alt="${book.title}" loading="lazy">
+            ${book.trending ? '<span class="book-badge">Trending</span>' : ''}
+          </div>
+          <div class="book-info">
+            <div class="book-category">${book.category}</div>
+            <h3 class="book-title">${book.title}</h3>
+            <p class="book-author">${book.author}</p>
+            <div class="book-actions" onclick="event.stopPropagation()">
+              <button class="btn-icon ${isFavorite ? 'active' : ''}" onclick="toggleFavorite(${book.id})" aria-label="Add to favorites">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="${isFavorite ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2">
+                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                </svg>
+              </button>
+              <button class="btn-icon ${isReadLater ? 'active' : ''}" onclick="toggleReadLater(${book.id})" aria-label="Save for later">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="${isReadLater ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2">
+                  <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderFeaturedBooks() {
+      const featured = booksDatabase.filter(b => b.featured).slice(0, 5);
+      document.getElementById('featured-books').innerHTML = featured.map(book => createBookCard(book)).join('');
+    }
+
+    function renderTrendingBooks() {
+      const trending = booksDatabase.filter(b => b.trending).slice(0, 5);
+      document.getElementById('trending-books').innerHTML = trending.map(book => createBookCard(book)).join('');
+    }
+
+    // ========== CATEGORIES ==========
+    function renderCategories() {
+      const categories = [
+        { name: 'Fiction', icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>' },
+        { name: 'Science', icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>' },
+        { name: 'Philosophy', icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"></path></svg>' },
+        { name: 'History', icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>' },
+        { name: 'Biography', icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>' },
+        { name: 'Technology', icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>' }
+      ];
+
+      document.getElementById('categories-grid').innerHTML = categories.map(cat => `
+        <div class="category-pill reveal" onclick="searchByGenre('${cat.name}')" style="width: 100%; justify-content: center;">
+          ${cat.icon}
+          <span>${cat.name}</span>
+        </div>
+      `).join('');
+    }
+
+    // ========== BOOK MODAL ==========
+    function openBookModal(id) {
+      const book = booksDatabase.find(b => b.id === id);
+      if (!book) return;
+      
+      currentBook = book;
+      const isFavorite = library.favorites.includes(book.id);
+      const isReadLater = library.readLater.includes(book.id);
+      const similarBooks = booksDatabase.filter(b => b.category === book.category && b.id !== book.id).slice(0, 3);
+
+      modalBody.innerHTML = `
+        <div class="relative">
+          <button class="absolute top-4 right-4 w-10 h-10 rounded-full bg-[var(--card)] border border-[var(--card-border)] flex items-center justify-center text-[var(--fg-muted)] hover:text-[var(--fg)] transition-colors z-10" onclick="closeModal()" aria-label="Close modal">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+          
+          <div class="grid md:grid-cols-[280px_1fr] gap-0">
+            <div class="aspect-[2/3] md:aspect-auto md:rounded-tl-[24px] overflow-hidden">
+              <img src="${book.cover}" alt="${book.title}" class="w-full h-full object-cover">
+            </div>
+            
+            <div class="p-6 md:p-8">
+              <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-[var(--accent)] text-[#0a0a0f] mb-4">${book.category}</span>
+              
+              <h2 class="text-2xl md:text-3xl font-bold mb-2">${book.title}</h2>
+              <p class="text-lg text-[var(--fg-muted)] mb-4">by ${book.author}</p>
+              
+              <div class="flex items-center gap-4 mb-6">
+                <div class="flex items-center gap-1">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="var(--accent)" stroke="var(--accent)" stroke-width="2">
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                  </svg>
+                  <span class="font-semibold">${book.rating}</span>
+                </div>
+                <span class="text-[var(--fg-muted)]">${book.year > 0 ? book.year : Math.abs(book.year) + ' BC'}</span>
+              </div>
+              
+              <p class="text-[var(--fg-muted)] leading-relaxed mb-6">${book.description}</p>
+              
+              <div class="flex flex-wrap gap-2 mb-6">
+                ${book.tags.map(tag => `<span class="px-3 py-1 rounded-full text-sm bg-[var(--card)] border border-[var(--card-border)]">${tag}</span>`).join('')}
+              </div>
+              
+              <div class="flex flex-wrap gap-3">
+                <button class="btn-primary" onclick="generateSummary(${book.id})">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                    <line x1="16" y1="13" x2="8" y2="13"></line>
+                    <line x1="16" y1="17" x2="8" y2="17"></line>
+                  </svg>
+                  Generate AI Summary
+                </button>
+                <button class="btn-secondary ${isFavorite ? 'border-[var(--accent)]' : ''}" onclick="toggleFavorite(${book.id}); openBookModal(${book.id});">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="${isFavorite ? 'var(--accent)' : 'none'}" stroke="${isFavorite ? 'var(--accent)' : 'currentColor'}" stroke-width="2">
+                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                  </svg>
+                  ${isFavorite ? 'Favorited' : 'Add to Favorites'}
+                </button>
+                <button class="btn-secondary ${isReadLater ? 'border-[var(--accent)]' : ''}" onclick="toggleReadLater(${book.id}); openBookModal(${book.id});">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="${isReadLater ? 'var(--accent)' : 'none'}" stroke="${isReadLater ? 'var(--accent)' : 'currentColor'}" stroke-width="2">
+                    <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                  </svg>
+                  ${isReadLater ? 'Saved' : 'Read Later'}
+                </button>
+              </div>
+            </div>
+          </div>
+          
+          <div class="p-6 md:p-8 border-t border-[var(--card-border)]">
+            <div id="summary-section"></div>
+            
+            <h3 class="text-lg font-semibold mb-4">Similar Books</h3>
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+              ${similarBooks.map(b => `
+                <div class="flex gap-3 p-3 rounded-lg bg-[var(--card)] border border-[var(--card-border)] cursor-pointer hover:border-[var(--accent)] transition-colors" onclick="openBookModal(${b.id})">
+                  <div class="w-12 h-16 rounded overflow-hidden flex-shrink-0">
+                    <img src="${b.cover}" alt="${b.title}" class="w-full h-full object-cover">
+                  </div>
+                  <div class="min-w-0">
+                    <div class="font-medium text-sm truncate">${b.title}</div>
+                    <div class="text-xs text-[var(--fg-muted)]">${b.author}</div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+      
+      bookModal.classList.add('active');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal() {
+      bookModal.classList.remove('active');
+      document.body.style.overflow = '';
+      currentBook = null;
+    }
+
+    // ========== AI SUMMARY ==========
+    function generateSummary(id) {
+      const book = booksDatabase.find(b => b.id === id);
+      if (!book) return;
+
+      const summarySection = document.getElementById('summary-section');
+      
+      summarySection.innerHTML = `
+        <div class="summary-card mb-6">
+          <div class="flex items-center gap-2 mb-4">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" class="animate-pulse">
+              <path d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5"></path>
+              <path d="M12 2a10.08 10.08 0 0 1 2.47.63"></path>
+            </svg>
+            <h3 class="font-semibold">AI is analyzing the book...</h3>
+          </div>
+          <div class="space-y-3">
+            <div class="loading-skeleton h-4 w-full"></div>
+            <div class="loading-skeleton h-4 w-5/6"></div>
+            <div class="loading-skeleton h-4 w-4/6"></div>
+          </div>
+        </div>
+      `;
+
+      setTimeout(() => {
+        const summary = generateBookSummary(book);
+        typeSummary(summarySection, summary);
+      }, 1500);
+    }
+
+    function generateBookSummary(book) {
+      const summaries = {
+        "1984": {
+          overview: "George Orwell's masterpiece depicts a totalitarian society where the Party, led by Big Brother, exercises complete control over reality, history, and human thought. The novel follows Winston Smith, a minor Party member who secretly rebels against the oppressive regime.",
+          keyIdeas: [
+            "The manipulation of truth through the Ministry of Truth and Newspeak",
+            "The destruction of individuality and independent thought",
+            "The use of constant surveillance and the Thought Police",
+            "The importance of controlling the past to control the present"
+          ],
+          themes: [
+            { name: "Totalitarianism", desc: "Warning about the dangers of unchecked government power" },
+            { name: "Surveillance", desc: "The elimination of privacy as a tool of control" },
+            { name: "Language & Truth", desc: "How limiting language limits thought" },
+            { name: "Rebellion", desc: "The human spirit's resistance to oppression" }
+          ]
+        },
+        "Sapiens: A Brief History of Humankind": {
+          overview: "Yuval Noah Harari takes readers on a journey through human history, from the emergence of Homo sapiens in Africa to the present day. The book explores how our species came to dominate Earth through three major revolutions: cognitive, agricultural, and scientific.",
+          keyIdeas: [
+            "The Cognitive Revolution enabled humans to create shared myths and cooperate in large groups",
+            "The Agricultural Revolution was history's biggest fraud, trading quality for quantity",
+            "Money, empires, and universal religions unified humanity",
+            "The Scientific Revolution gave humanity unprecedented power"
+          ],
+          themes: [
+            { name: "Evolution", desc: "How biological changes shaped human societies" },
+            { name: "Cooperation", desc: "The power of shared fictions and beliefs" },
+            { name: "Progress", desc: "The double-edged nature of advancement" },
+            { name: "Future", desc: "Where humanity might be heading" }
+          ]
+        },
+        "default": {
+          overview: `${book.title} by ${book.author} is a compelling ${book.category.toLowerCase()} work that explores fundamental aspects of human experience. Through careful analysis and engaging prose, the author presents ideas that challenge readers to think deeply about ${book.tags.slice(0, 2).join(' and ')}.`,
+          keyIdeas: [
+            `The exploration of ${book.tags[0]} serves as a central theme throughout`,
+            `${book.author} challenges conventional thinking about ${book.tags[1] || 'society'}`,
+            `The work connects historical context with modern relevance`,
+            `Key insights about ${book.tags[2] || 'human nature'} emerge through careful study`
+          ],
+          themes: [
+            { name: book.tags[0] || "Knowledge", desc: "Understanding and exploration are central to the work" },
+            { name: book.tags[1] || "Growth", desc: "Personal and societal development through learning" },
+            { name: book.tags[2] || "Truth", desc: "The search for meaning and understanding" },
+            { name: "Impact", desc: "How ideas shape our world and future" }
+          ]
+        }
+      };
+
+      return summaries[book.title] || summaries["default"];
+    }
+
+    function typeSummary(container, summary) {
+      container.innerHTML = `
+        <div class="summary-card mb-6">
+          <div class="flex items-center gap-2 mb-4">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+            </svg>
+            <h3 class="font-semibold">AI Summary</h3>
+          </div>
+          
+          <div class="mb-6">
+            <h4 class="text-sm font-semibold text-[var(--accent)] mb-2">OVERVIEW</h4>
+            <p id="summary-overview" class="text-[var(--fg-muted)] leading-relaxed"></p>
+          </div>
+          
+          <div class="mb-6">
+            <h4 class="text-sm font-semibold text-[var(--accent)] mb-2">KEY IDEAS</h4>
+            <ul id="summary-ideas" class="space-y-2"></ul>
+          </div>
+          
+          <div>
+            <h4 class="text-sm font-semibold text-[var(--accent)] mb-3">MAIN THEMES</h4>
+            <div id="summary-themes" class="grid grid-cols-2 gap-3"></div>
+          </div>
+        </div>
+      `;
+
+      const overviewEl = document.getElementById('summary-overview');
+      typeText(overviewEl, summary.overview, 0, () => {
+        const ideasEl = document.getElementById('summary-ideas');
+        summary.keyIdeas.forEach((idea, i) => {
+          setTimeout(() => {
+            const li = document.createElement('li');
+            li.className = 'flex items-start gap-2 text-[var(--fg-muted)] opacity-0';
+            li.style.transition = 'opacity 0.3s ease';
+            li.innerHTML = `
+              <svg class="w-5 h-5 text-[var(--accent)] flex-shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="9 11 12 14 22 4"></polyline>
+                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+              </svg>
+              <span>${idea}</span>
+            `;
+            ideasEl.appendChild(li);
+            setTimeout(() => li.style.opacity = '1', 50);
+          }, i * 300);
+        });
+
+        const themesEl = document.getElementById('summary-themes');
+        summary.themes.forEach((theme, i) => {
+          setTimeout(() => {
+            const div = document.createElement('div');
+            div.className = 'p-3 rounded-lg bg-[var(--card)] border border-[var(--card-border)] opacity-0';
+            div.style.transition = 'opacity 0.3s ease';
+            div.innerHTML = `
+              <div class="font-medium text-sm mb-1">${theme.name}</div>
+              <div class="text-xs text-[var(--fg-muted)]">${theme.desc}</div>
+            `;
+            themesEl.appendChild(div);
+            setTimeout(() => div.style.opacity = '1', 50);
+          }, 1200 + i * 200);
+        });
+      });
+    }
+
+    function typeText(element, text, index, callback) {
+      if (index < text.length) {
+        element.textContent += text.charAt(index);
+        setTimeout(() => typeText(element, text, index + 1, callback), 15);
+      } else if (callback) {
+        callback();
+      }
+    }
+
+    // ========== LIBRARY ==========
+    function toggleFavorite(id) {
+      const index = library.favorites.indexOf(id);
+      if (index > -1) {
+        library.favorites.splice(index, 1);
+        showToast('Removed from favorites');
+      } else {
+        library.favorites.push(id);
+        showToast('Added to favorites');
+      }
+      saveLibrary();
+      updateUI();
+    }
+
+    function toggleReadLater(id) {
+      const index = library.readLater.indexOf(id);
+      if (index > -1) {
+        library.readLater.splice(index, 1);
+        showToast('Removed from reading list');
+      } else {
+        library.readLater.push(id);
+        showToast('Added to reading list');
+      }
+      saveLibrary();
+      updateUI();
+    }
+
+    function saveLibrary() {
+      localStorage.setItem('bookai_library', JSON.stringify(library));
+    }
+
+    function updateUI() {
+      renderFeaturedBooks();
+      renderTrendingBooks();
+      renderSearchResults();
+      updateLibraryView();
+    }
+
+    function updateLibraryView() {
+      const allIds = [...new Set([...library.favorites, ...library.readLater])];
+      const books = allIds.map(id => booksDatabase.find(b => b.id === id)).filter(Boolean);
+      
+      const libraryEl = document.getElementById('library-books');
+      const emptyEl = document.getElementById('empty-library');
+
+      if (books.length === 0) {
+        libraryEl.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+      } else {
+        emptyEl.classList.add('hidden');
+        libraryEl.innerHTML = books.map(book => createBookCard(book)).join('');
+      }
+    }
+
+    // ========== TOAST ==========
+    function showToast(message) {
+      toastMessage.textContent = message;
+      toast.classList.add('active');
+      setTimeout(() => toast.classList.remove('active'), 3000);
+    }
+
+    // ========== SCROLL REVEAL ==========
+    function setupScrollReveal() {
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry, index) => {
+          if (entry.isIntersecting) {
+            setTimeout(() => {
+              entry.target.classList.add('visible');
+            }, index * 100);
+          }
+        });
+      }, { threshold: 0.1 });
+
+      document.querySelectorAll('.reveal').forEach(el => {
+        el.classList.remove('visible');
+        observer.observe(el);
+      });
+    }
+  </script>
+</body>
+</html>
